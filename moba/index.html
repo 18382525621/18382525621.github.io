@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>峡谷乱斗 · 网页版 MOBA（5v5 人机）</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;background:#07090d;overflow:hidden;
+    font-family:"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;color:#e8eef6;
+    -webkit-user-select:none;user-select:none}
+  #wrap{position:relative;width:100vw;height:100vh}
+  canvas#game{position:absolute;inset:0;display:block;cursor:crosshair}
+  /* ---------- HUD ---------- */
+  #hud{position:absolute;inset:0;pointer-events:none;display:none}
+  #topbar{position:absolute;top:0;left:50%;transform:translateX(-50%);
+    background:rgba(10,14,20,.82);border:1px solid #2b3648;border-top:none;
+    border-radius:0 0 12px 12px;padding:6px 22px;display:flex;gap:18px;align-items:center;
+    font-size:15px}
+  #topbar .blue{color:#5db2ff;font-weight:700}
+  #topbar .red{color:#ff6b6b;font-weight:700}
+  #topbar .time{color:#ffd76a;font-variant-numeric:tabular-nums}
+  #playerbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
+    display:flex;gap:14px;align-items:flex-end;background:rgba(10,14,20,.85);
+    border:1px solid #2b3648;border-radius:14px;padding:10px 14px}
+  #avatar{width:58px;height:58px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-size:30px;border:2px solid #5db2ff;background:#12233a}
+  #bars{width:250px}
+  .bar{height:17px;border-radius:5px;background:#232a35;overflow:hidden;position:relative;margin-bottom:5px}
+  .bar:last-child{margin-bottom:0}
+  .bar .fill{height:100%;transition:width .15s}
+  #hpfill{background:linear-gradient(90deg,#2ecc71,#27ae60)}
+  #mpfill{background:linear-gradient(90deg,#3498db,#2471a3)}
+  .bar span{position:absolute;inset:0;text-align:center;font-size:11.5px;line-height:17px;color:#fff;
+    text-shadow:0 1px 2px #000}
+  #lvl{font-size:12.5px;color:#c8d4e4;margin-bottom:5px;display:flex;justify-content:space-between}
+  #lvl b{color:#ffd76a}
+  #skills{display:flex;gap:8px}
+  .skill{width:54px;height:54px;border-radius:10px;background:#1a2331;border:1px solid #3a4a63;
+    position:relative;overflow:hidden;text-align:center}
+  .skill .key{position:absolute;top:1px;left:4px;font-size:11px;color:#ffd76a;font-weight:700;z-index:3}
+  .skill .icon{font-size:24px;line-height:56px}
+  .skill .cd{position:absolute;inset:0;background:rgba(0,0,0,.72);color:#fff;display:none;
+    align-items:center;justify-content:center;font-size:17px;font-weight:700;z-index:2}
+  .skill .cost{position:absolute;bottom:1px;right:4px;font-size:10px;color:#7ec3ff;z-index:3}
+  #minimapBox{position:absolute;right:14px;bottom:14px;background:rgba(10,14,20,.85);
+    border:1px solid #2b3648;border-radius:10px;padding:6px}
+  #feed{position:absolute;top:64px;right:14px;width:300px;text-align:right;font-size:13px}
+  #feed div{background:rgba(10,14,20,.65);border-radius:6px;padding:3px 8px;margin-bottom:4px;color:#d7e3f2}
+  #announce{position:absolute;top:18%;left:0;right:0;text-align:center;font-size:42px;font-weight:800;
+    color:#ffd76a;text-shadow:0 3px 14px #000;opacity:0;transition:opacity .3s;letter-spacing:4px}
+  #deathveil{position:absolute;inset:0;background:rgba(120,0,0,.28);display:none;
+    align-items:center;justify-content:center;font-size:30px;font-weight:700;color:#ffb3b3;text-shadow:0 2px 8px #000}
+  #hint{position:absolute;left:14px;bottom:14px;font-size:12.5px;color:#93a5bd;line-height:1.7;
+    background:rgba(10,14,20,.7);border-radius:8px;padding:7px 10px}
+  /* ---------- overlays ---------- */
+  .overlay{position:absolute;inset:0;background:radial-gradient(ellipse at center,#16222f 0%,#07090d 75%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:20px}
+  .overlay h1{font-size:52px;letter-spacing:6px;color:#ffd76a;text-shadow:0 4px 22px rgba(255,180,0,.35)}
+  .overlay h2{font-size:17px;color:#9fb4cc;font-weight:400;margin:12px 0 30px;line-height:1.8}
+  .heroes{display:flex;gap:18px;margin-bottom:28px}
+  .hero-card{width:210px;background:#111927;border:2px solid #2b3648;border-radius:14px;padding:18px 14px;cursor:pointer;transition:.15s}
+  .hero-card:hover{transform:translateY(-4px);border-color:#5db2ff}
+  .hero-card.sel{border-color:#ffd76a;background:#1a2436;box-shadow:0 0 22px rgba(255,200,60,.25)}
+  .hero-card .face{font-size:46px}
+  .hero-card h3{font-size:19px;margin:8px 0 4px}
+  .hero-card p{font-size:12.5px;color:#9fb4cc;line-height:1.65;min-height:62px}
+  .hero-card .tags{font-size:11.5px;color:#7ec3ff}
+  button.big{pointer-events:auto;background:linear-gradient(180deg,#f5c451,#e0a52e);color:#231a02;border:none;
+    font-size:19px;font-weight:800;padding:13px 52px;border-radius:10px;cursor:pointer;letter-spacing:3px}
+  button.big:hover{filter:brightness(1.08)}
+  .ctrls{margin-top:26px;font-size:13.5px;color:#8496ad;line-height:2}
+  .ctrls b{color:#d7e3f2;background:#1c2735;border:1px solid #3a4a63;border-radius:5px;padding:1px 7px;font-weight:600}
+  #endScreen{display:none}
+  #endTitle{font-size:60px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div id="topbar">
+      <span class="blue">蓝方 <span id="scoreB">0</span></span>
+      <span class="time" id="clock">00:00</span>
+      <span class="red"><span id="scoreR">0</span> 红方</span>
+      <span style="color:#93a5bd;font-size:13px">推塔 <span id="towerB" style="color:#5db2ff">0</span> : <span id="towerR" style="color:#ff6b6b">0</span></span>
+    </div>
+    <div id="feed"></div>
+    <div id="announce"></div>
+    <div id="playerbar">
+      <div id="avatar">🗡️</div>
+      <div>
+        <div id="lvl"><span>Lv.<b id="lvNum">1</b> <span id="heroName"></span></span><span>💰 <b id="gold">0</b> ｜ <span id="kda">0 / 0 / 0</span></span></div>
+        <div id="bars">
+          <div class="bar"><div class="fill" id="hpfill"></div><span id="hptext"></span></div>
+          <div class="bar"><div class="fill" id="mpfill"></div><span id="mptext"></span></div>
+        </div>
+      </div>
+      <div id="skills">
+        <div class="skill" id="sk0"><span class="key">Q</span><div class="icon">🔥</div><div class="cd"></div><span class="cost"></span></div>
+        <div class="skill" id="sk1"><span class="key">E</span><div class="icon">💥</div><div class="cd"></div><span class="cost"></span></div>
+        <div class="skill" id="sk2"><span class="key">Shift</span><div class="icon">💨</div><div class="cd"></div><span class="cost"></span></div>
+        <div class="skill" id="sk3"><span class="key">R</span><div class="icon">☄️</div><div class="cd"></div><span class="cost"></span></div>
+      </div>
+    </div>
+    <div id="minimapBox"><canvas id="minimap" width="190" height="190"></canvas></div>
+    <div id="hint">移动 <b>WASD</b> ｜ 普攻自动索敌<br>技能 <b>Q E Shift R</b> 朝鼠标方向<br>回城回血：站泉水里</div>
+    <div id="deathveil"></div>
+  </div>
+
+  <div class="overlay" id="startScreen">
+    <h1>峡 谷 乱 斗</h1>
+    <h2>网页版 MOBA · 5v5 人机对战（你 + 4 名 AI 队友 vs 5 名 AI 敌人）<br>三路推塔，摧毁敌方水晶即可获胜</h2>
+    <div class="heroes" id="heroPick"></div>
+    <button class="big" id="startBtn">开始战斗</button>
+    <div class="ctrls">
+      <b>W A S D</b> 移动 &nbsp; <b>Q</b> 直线技能 &nbsp; <b>E</b> 范围爆炸 &nbsp; <b>Shift</b> 突进/加速 &nbsp; <b>R</b> 大招 &nbsp; 普攻自动攻击最近的敌人
+    </div>
+  </div>
+
+  <div class="overlay" id="endScreen">
+    <h1 id="endTitle">胜利！</h1>
+    <h2 id="endStats"></h2>
+    <button class="big" onclick="location.reload()">再来一局</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 基础 ================= */
+const WORLD = 2600;
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+const mm = document.getElementById('minimap'), mmx = mm.getContext('2d');
+let VW=0, VH=0;
+function resize(){ VW=cv.width=innerWidth; VH=cv.height=innerHeight; }
+addEventListener('resize', resize); resize();
+
+const T = {BLUE:0, RED:1};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const angTo=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
+function angleLerp(a,b,t){ let d=(b-a)%(Math.PI*2); if(d>Math.PI)d-=Math.PI*2; if(d<-Math.PI)d+=Math.PI*2; return a+d*t; }
+
+const mouse={x:innerWidth/2,y:innerHeight/2,wx:0,wy:0};
+const keys={};
+addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; if(['w','a','s','d',' '].includes(e.key.toLowerCase())) e.preventDefault(); });
+addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
+addEventListener('mousemove',e=>{ mouse.x=e.clientX; mouse.y=e.clientY; });
+addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ================= 地图定义 ================= */
+// 蓝方基地左下，红方基地右上
+const BASE = [ {x:230,y:WORLD-230}, {x:WORLD-230,y:230} ];
+const LANES = [
+  // 上路：沿左边缘上行再沿上边缘右行
+  [ {x:230,y:WORLD-230},{x:230,y:230},{x:WORLD-230,y:230} ],
+  // 中路：对角线
+  [ {x:230,y:WORLD-230},{x:WORLD/2,y:WORLD/2},{x:WORLD-230,y:230} ],
+  // 下路：沿下边缘右行再沿右边缘上行
+  [ {x:230,y:WORLD-230},{x:WORLD-230,y:WORLD-230},{x:WORLD-230,y:230} ]
+];
+function lanePoint(team,lane,t){ // t:0 本方基地 -> 1 敌方基地
+  const pts = LANES[lane].map(p=>({x:p.x,y:p.y}));
+  if(team===T.RED) pts.reverse();
+  const segLens=[]; let total=0;
+  for(let i=0;i<pts.length-1;i++){ const l=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y); segLens.push(l); total+=l; }
+  let d=t*total;
+  for(let i=0;i<segLens.length;i++){
+    if(d<=segLens[i]){ const k=segLens[i]?d/segLens[i]:0;
+      return {x:pts[i].x+(pts[i+1].x-pts[i].x)*k, y:pts[i].y+(pts[i+1].y-pts[i].y)*k}; }
+    d-=segLens[i];
+  }
+  return pts[pts.length-1];
+}
+function nearestLaneT(team,lane,x,y){ // 粗略：采样找最近点
+  let best=0,bd=1e18;
+  for(let t=0;t<=1.0001;t+=0.01){ const p=lanePoint(team,lane,t); const d=(p.x-x)**2+(p.y-y)**2; if(d<bd){bd=d;best=t;} }
+  return best;
+}
+
+/* ================= 英雄模板 ================= */
+const HERO_DEFS = [
+ {name:'烈焰剑士', face:'🗡️', role:'战士', color:'#ff8c42', desc:'近战战士，攻速快、身板硬。Q 火焰斩、E 旋风爆裂、Shift 疾风突进、R 天崩地裂。', range:95,  atk:26, hp:720, spd:238, as:1.25},
+ {name:'寒冰法师', face:'🔮', role:'法师', color:'#6ec3ff', desc:'远程法师，技能伤害高。Q 冰火弹、E 奥术爆炸、Shift 闪现疾走、R 陨星天降。', range:330, atk:20, hp:560, spd:228, as:0.95},
+ {name:'疾风射手', face:'🏹', role:'射手', color:'#7be495', desc:'远程射手，普攻距离远、攻速极快。Q 穿透箭、E 散射爆裂、Shift 后撤步、R 箭雨风暴。', range:380, atk:22, hp:580, spd:242, as:1.45},
+];
+const BOT_NAMES = ['暗影刺客','铁壁守卫','雷霆术士','幽冥猎手','圣光骑士','毒牙女王','巨斧狂人','星界游侠','熔岩巨兽'];
+const BOT_DEFS = [
+ {face:'🥷',color:'#b28dff',range:95, atk:27,hp:680,spd:245,as:1.2},
+ {face:'🛡️',color:'#a8b6c4',range:90, atk:20,hp:900,spd:215,as:0.9},
+ {face:'⚡',color:'#ffe066',range:320,atk:21,hp:560,spd:225,as:1.0},
+ {face:'👻',color:'#8affd1',range:340,atk:22,hp:590,spd:235,as:1.15},
+ {face:'✨',color:'#fff3a0',range:110,atk:24,hp:760,spd:225,as:1.0},
+ {face:'🐍',color:'#95e06c',range:300,atk:21,hp:600,spd:230,as:1.05},
+ {face:'🪓',color:'#ff9f68',range:100,atk:29,hp:800,spd:220,as:0.95},
+ {face:'🌌',color:'#7ec3ff',range:360,atk:21,hp:570,spd:232,as:1.1},
+ {face:'🌋',color:'#ff6b6b',range:95, atk:23,hp:950,spd:205,as:0.85},
+];
+
+/* ================= 实体 ================= */
+let heroes=[], minions=[], towers=[], cores=[], projs=[], parts=[], floaters=[];
+let gameTime=0, waveTimer=8, gameOver=false, started=false;
+let score=[0,0], towerScore=[0,0];
+let player=null, cam={x:0,y:0};
+
+function makeHero(def,name,team,lane,isPlayer){
+  const b=BASE[team];
+  const h={ kind:'hero', def, name, team, lane, isPlayer:!!isPlayer,
+    x:b.x+(Math.random()*120-60), y:b.y+(Math.random()*120-60),
+    r:24, level:1, xp:0, gold:300, kills:0, deaths:0, assists:0,
+    face:def.face, color:def.color, range:def.range, baseAtk:def.atk, baseHp:def.hp,
+    spd:def.spd, as:def.as, atkCd:0, skillCd:3+Math.random()*3,
+    alive:true, respawn:0, retreating:false, targetT:0.02, lastHitBy:null, skillLvl:1 };
+  recalc(h); h.hp=h.maxHp; h.mp=h.maxMp;
+  heroes.push(h); return h;
+}
+function recalc(h){
+  const L=h.level-1;
+  h.maxHp=h.baseHp+L*95; h.maxMp=220+L*28;
+  h.atk=h.baseAtk+L*7; h.armor=6+L*1.6;
+}
+function xpNeed(l){ return 90+l*55; }
+function gainXp(h,amt){
+  if(h.level>=15) return;
+  h.xp+=amt;
+  while(h.xp>=xpNeed(h.level)&&h.level<15){ h.xp-=xpNeed(h.level); h.level++; recalc(h);
+    h.hp=Math.min(h.maxHp,h.hp+h.maxHp*0.25); h.mp=Math.min(h.maxMp,h.mp+h.maxMp*0.3);
+    spawnParts(h.x,h.y,h.team===T.BLUE?'#5db2ff':'#ff6b6b',10,120);
+    if(h.isPlayer) announce('升级！ Lv.'+h.level, 900, '#7be495');
+  }
+}
+
+/* ---------- 建筑 ---------- */
+function makeTower(team,lane,idx,tPos){
+  const p=lanePoint(team,lane,tPos);
+  const tw={ kind:'tower', team, lane, idx, x:p.x, y:p.y, r:34,
+    maxHp:1500+idx*250, atk:52, range:300, atkCd:0, alive:true, tPos };
+  tw.hp=tw.maxHp; towers.push(tw); return tw;
+}
+function makeCore(team){
+  const b=BASE[team];
+  const c={ kind:'core', team, x:b.x, y:b.y, r:52, maxHp:2600, alive:true, atk:60, range:320, atkCd:0 };
+  c.hp=c.maxHp; cores.push(c); return c;
+}
+function buildMap(){
+  towers=[]; cores=[];
+  for(const team of [T.BLUE,T.RED]) for(let lane=0;lane<3;lane++){
+    makeTower(team,lane,0,0.30); // 外塔
+    makeTower(team,lane,1,0.16); // 二塔（靠近基地）
+  }
+  for(const team of [T.BLUE,T.RED]) makeCore(team);
+}
+function towerVulnerable(tw){
+  if(tw.idx===0) return true;
+  return !towers.some(o=>o.team===tw.team&&o.lane===tw.lane&&o.idx<tw.idx&&o.alive);
+}
+function coreVulnerable(team){
+  return towers.filter(t=>t.team===team).every(t=>!t.alive);
+}
+
+/* ---------- 小兵 ---------- */
+let waveNo=0;
+function spawnWave(){
+  waveNo++;
+  for(const team of [T.BLUE,T.RED]) for(let lane=0;lane<3;lane++){
+    const nMelee=3, nCaster=2;
+    for(let i=0;i<nMelee+nCaster;i++){
+      const p=lanePoint(team,lane,0.015);
+      const caster=i>=nMelee;
+      const m={ kind:'minion', team, lane, x:p.x+(Math.random()*50-25), y:p.y+(Math.random()*50-25),
+        r:caster?15:17, maxHp:(caster?300:470)*(1+waveNo*0.045), atk:caster?20:15,
+        range:caster?230:42, spd:88, as:caster?0.8:0.9, atkCd:Math.random()*0.5,
+        alive:true, targetT:0.03, lastHitBy:null, caster };
+      m.hp=m.maxHp; minions.push(m);
+    }
+  }
+}
+
+/* ================= 战斗 ================= */
+function damage(src,target,raw,type){
+  if(!target.alive||gameOver) return;
+  let dmg=raw;
+  if(type!=='true'&&target.armor!==undefined) dmg=raw*(100/(100+target.armor));
+  if(target.kind==='tower'&&src.kind==='hero') dmg*=0.55; // 英雄打塔减伤，靠小兵推
+  target.hp-=dmg;
+  target.lastHitBy=src;
+  spawnFloater(target.x,target.y-target.r-6,Math.round(dmg), type==='magic'?'#c39bff':'#ffd76a');
+  if(target.hp<=0) kill(src,target);
+}
+function kill(src,target){
+  target.alive=false; target.hp=0;
+  spawnParts(target.x,target.y,'#ffffff',16,200);
+  if(target.kind==='minion'){
+    if(src&&src.kind==='hero'){ src.gold+=22; gainXp(src,26); }
+    heroes.forEach(h=>{ if(h.alive&&h.team!==target.team&&dist(h,target)<700) gainXp(h,20); });
+  }
+  if(target.kind==='tower'){
+    towerScore[target.team===T.BLUE?T.RED:T.BLUE]++;
+    heroes.forEach(h=>{ if(h.team!==target.team){ h.gold+=120; gainXp(h,60);} });
+    feed((target.team===T.BLUE?'红方':'蓝方')+' 摧毁了一座防御塔！');
+    announce((target.team===T.BLUE?'红方':'蓝方')+'防御塔被摧毁',1300,'#ffd76a');
+    spawnParts(target.x,target.y,'#ffb347',40,320);
+  }
+  if(target.kind==='core'){ endGame(target.team===T.RED); return; }
+  if(target.kind==='hero'){
+    const killer=(src&&(src.kind==='hero'))?src:(target.lastHitBy&&target.lastHitBy.kind==='hero'?target.lastHitBy:null);
+    target.deaths++;
+    target.respawn=4+target.level*1.1;
+    if(killer){ killer.kills++; killer.gold+=300; gainXp(killer,110);
+      heroes.forEach(h=>{ if(h!==killer&&h.alive&&h.team===killer.team&&dist(h,target)<800) {h.assists++; gainXp(h,50);} });
+      score[killer.team]++;
+      feed(killer.name+' 击杀了 '+target.name);
+      if(killer.isPlayer) announce('你击杀了 '+target.name,1100,'#ffd76a');
+      if(target.isPlayer) announce('你被 '+killer.name+' 击杀',1300,'#ff6b6b');
+    } else { feed(target.name+' 被防御塔/小兵击杀'); if(target.isPlayer) announce('你被击杀了',1300,'#ff6b6b'); }
+    target.x=BASE[target.team].x; target.y=BASE[target.team].y;
+  }
+}
+function fireProj(src,x,y,angle,speed,dmg,type,maxDist,aoe,color,size){
+  projs.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,team:src.team,src,
+    dmg,type,left:maxDist,aoe:aoe||0,color:color||'#ffd76a',size:size||5,alive:true});
+}
+function spawnParts(x,y,color,n,spd){
+  for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2,s=(0.3+Math.random()*0.7)*spd;
+    parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:0.5+Math.random()*0.4,t:0,color,size:2+Math.random()*3}); }
+}
+function spawnFloater(x,y,txt,color){ floaters.push({x,y,txt:''+txt,color,t:0,life:0.8}); }
+
+/* ================= 玩家技能 ================= */
+const SKILLS=[
+ {key:'q', cd:5,  mp:40, icon:'🔥'},
+ {key:'e', cd:8,  mp:55, icon:'💥'},
+ {key:'shift', cd:10, mp:35, icon:'💨'},
+ {key:'r', cd:45, mp:100,icon:'☄️'},
+];
+function playerSkill(i){
+  const h=player; if(!h.alive||gameOver) return;
+  const s=SKILLS[i];
+  if(h['cd'+i]>0||h.mp<s.mp) return;
+  const a=Math.atan2(mouse.wy-h.y,mouse.wx-h.x);
+  const dmgMul=1+(h.level-1)*0.09;
+  if(i===0){ fireProj(h,h.x,h.y,a,760,(95+40*h.skillLvl)*dmgMul,'magic',620,0,'#ff9f43',7); }
+  if(i===1){ const tx=h.x+Math.cos(a)*Math.min(300,Math.hypot(mouse.wx-h.x,mouse.wy-h.y));
+    const ty=h.y+Math.sin(a)*Math.min(300,Math.hypot(mouse.wx-h.x,mouse.wy-h.y));
+    setTimeout(()=>{},0);
+    aoeDamage(h,tx,ty,130,(120+45*h.skillLvl)*dmgMul,'magic');
+    spawnParts(tx,ty,'#ff6b6b',26,300); ringFx.push({x:tx,y:ty,r:10,max:130,t:0,color:'#ff6b6b'});
+  }
+  if(i===2){ h.x+=Math.cos(a)*170; h.y+=Math.sin(a)*170; clampPos(h); h.spdBoost=1.6; h.spdBoostT=1.2; spawnParts(h.x,h.y,'#aee9ff',14,180); }
+  if(i===3){ aoeDamage(h,h.x,h.y,300,(260+90*h.skillLvl)*dmgMul,'magic');
+    ringFx.push({x:h.x,y:h.y,r:20,max:300,t:0,color:'#ffd76a'}); spawnParts(h.x,h.y,'#ffd76a',44,420); }
+  h.mp-=s.mp; h['cd'+i]=s.cd;
+}
+let ringFx=[];
+function aoeDamage(src,x,y,radius,dmg,type){
+  const all=[...heroes,...minions,...towers.filter(t=>towerVulnerable(t)),...cores.filter(c=>coreVulnerable(c.team))];
+  all.forEach(e=>{ if(e.alive&&e.team!==src.team&&Math.hypot(e.x-x,e.y-y)<=radius+e.r) damage(src,e,dmg,type); });
+}
+function clampPos(e){ e.x=clamp(e.x,30,WORLD-30); e.y=clamp(e.y,30,WORLD-30); }
+
+/* ================= AI ================= */
+function nearestEnemy(e,range,includeStruct){
+  let best=null,bd=range;
+  const pools=[heroes,minions];
+  if(includeStruct){ pools.push(towers.filter(t=>towerVulnerable(t))); pools.push(cores.filter(c=>coreVulnerable(c.team))); }
+  for(const pool of pools) for(const o of pool){
+    if(!o.alive||o.team===e.team) continue;
+    const d=dist(e,o); if(d<bd){bd=d;best=o;}
+  }
+  return best;
+}
+function moveToward(e,tx,ty,dt,mult){
+  const a=Math.atan2(ty-e.y,tx-e.x), d=Math.hypot(tx-e.x,ty-e.y);
+  const sp=e.spd*(mult||1)*((e.spdBoostT>0)?e.spdBoost:1);
+  const step=Math.min(d,sp*dt);
+  e.x+=Math.cos(a)*step; e.y+=Math.sin(a)*step; e.faceA=a; clampPos(e);
+}
+function heroAttack(e,target,dt){
+  e.atkCd-=dt;
+  const d=dist(e,target);
+  if(d>e.range+target.r){ moveToward(e,target.x,target.y,dt); return; }
+  if(e.atkCd<=0){
+    e.atkCd=1/e.as;
+    if(e.range>150) fireProj(e,e.x,e.y,angTo(e,target),640,e.atk,'phys',e.range+80,0,e.team===T.BLUE?'#7ec3ff':'#ff9f9f',5);
+    else damage(e,target,e.atk,'phys');
+  }
+}
+function updateBot(h,dt){
+  if(!h.alive) return;
+  const base=BASE[h.team], foeBase=BASE[1-h.team];
+  const hpPct=h.hp/h.maxHp;
+  // 泉水回血
+  if(dist(h,base)<190){ h.hp=Math.min(h.maxHp,h.hp+h.maxHp*0.10*dt); h.mp=Math.min(h.maxMp,h.mp+h.maxMp*0.10*dt); if(hpPct>0.92) h.retreating=false; }
+  if(hpPct<0.26) h.retreating=true;
+  if(h.retreating){ moveToward(h,base.x,base.y,dt); return; }
+  const foe=nearestEnemy(h,560,false);
+  const foeStruct=nearestEnemy(h,520,true);
+  // 技能
+  h.skillCd-=dt;
+  if(foe&&foe.kind==='hero'&&h.skillCd<=0&&dist(h,foe)<380){
+    fireProj(h,h.x,h.y,angTo(h,foe),680,(70+h.level*16),'magic',420,0,'#c39bff',6);
+    h.skillCd=6+Math.random()*4;
+  }
+  // 优先打进入射程的敌人（英雄>小兵），否则推进/打建筑
+  const inRange=nearestEnemy(h,h.range+170,true);
+  if(inRange&&(inRange.kind!=='tower'&&inRange.kind!=='core'||true)){
+    // 不无兵线越塔：敌方塔下且附近无己方小兵时不进塔
+    if(inRange.kind==='tower'||inRange.kind==='core'){
+      const friendlyMinion=minions.some(m=>m.alive&&m.team===h.team&&dist(m,inRange)<330);
+      if(!friendlyMinion){ // 在塔外等兵线
+        const p=lanePoint(h.team,h.lane,Math.max(0.02,h.targetT));
+        moveToward(h,p.x,p.y,dt); advanceLane(h,dt); return;
+      }
+    }
+    heroAttack(h,inRange,dt); return;
+  }
+  if(foe){ heroAttack(h,foe,dt); return; }
+  if(foeStruct){ heroAttack(h,foeStruct,dt); return; }
+  advanceLane(h,dt);
+  const p=lanePoint(h.team,h.lane,h.targetT);
+  moveToward(h,p.x,p.y,dt);
+}
+function advanceLane(h,dt){
+  // 沿兵线推进：目标点随最近的己方前线小兵走
+  let front=null,bt=-1;
+  minions.forEach(m=>{ if(m.alive&&m.team===h.team&&m.lane===h.lane){ const t=nearestLaneT(h.team,h.lane,m.x,m.y); if(t>bt){bt=t;front=m;} }});
+  h.targetT=clamp(bt>0?bt+0.012:Math.min(0.97,h.targetT+dt*0.006),0.02,0.985);
+}
+function updateMinion(m,dt){
+  if(!m.alive) return;
+  const foe=nearestEnemy(m,m.range+240,true);
+  if(foe){
+    m.atkCd-=dt;
+    const d=dist(m,foe);
+    if(d>m.range+foe.r){ moveToward(m,foe.x,foe.y,dt); return; }
+    if(m.atkCd<=0){ m.atkCd=1/m.as;
+      if(m.range>150) fireProj(m,m.x,m.y,angTo(m,foe),520,m.atk,'phys',m.range+60,0,'#dfe9f5',3.5);
+      else damage(m,foe,m.atk,'phys');
+    }
+    return;
+  }
+  const t=nearestLaneT(m.team,m.lane,m.x,m.y);
+  const p=lanePoint(m.team,m.lane,Math.min(0.99,t+0.012));
+  moveToward(m,p.x,p.y,dt);
+}
+function updateTower(tw,dt){
+  if(!tw.alive) return;
+  tw.atkCd-=dt;
+  if(tw.atkCd>0) return;
+  // 塔优先打小兵，其次英雄
+  let target=null;
+  for(const pool of [minions,heroes]){ for(const o of pool){ if(o.alive&&o.team!==tw.team&&dist(tw,o)<=tw.range+o.r){ target=o; break; } } if(target) break; }
+  if(target){ tw.atkCd=0.85; fireProj(tw,tw.x,tw.y-10,angTo(tw,target),780,tw.atk,'true',tw.range+90,0,'#ffe9a8',7); }
+}
+function updateCore(c,dt){
+  if(!c.alive) return;
+  c.atkCd-=dt;
+  if(c.atkCd>0||!coreVulnerable(c.team)) return;
+  const target=heroes.find(h=>h.alive&&h.team!==c.team&&dist(c,h)<=c.range+h.r)||minions.find(m=>m.alive&&m.team!==c.team&&dist(c,m)<=c.range+m.r);
+  if(target){ c.atkCd=0.9; fireProj(c,c.x,c.y,angTo(c,target),760,c.atk,'true',c.range+80,0,'#ffe9a8',7); }
+}
+
+/* ================= 主循环 ================= */
+let lastTs=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if(!started||gameOver) return;
+  const dt=Math.min(0.033,(ts-lastTs)/1000||0.016); lastTs=ts;
+  gameTime+=dt;
+  // 小兵波次
+  waveTimer-=dt; if(waveTimer<=0){ spawnWave(); waveTimer=28; }
+  // 被动金币/回蓝
+  heroes.forEach(h=>{ if(h.alive){ h.gold+=dt*1.6; h.mp=Math.min(h.maxMp,h.mp+dt*7); if(h.spdBoostT>0)h.spdBoostT-=dt;
+    if(dist(h,BASE[h.team])<190){ h.hp=Math.min(h.maxHp,h.hp+h.maxHp*0.09*dt); } } });
+  // 玩家
+  updatePlayer(dt);
+  // AI 与单位
+  heroes.forEach(h=>{ if(!h.isPlayer) updateBot(h,dt); });
+  minions.forEach(m=>updateMinion(m,dt));
+  towers.forEach(t=>updateTower(t,dt));
+  cores.forEach(c=>updateCore(c,dt));
+  // 投射物
+  projs.forEach(p=>{
+    if(!p.alive) return;
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.left-=Math.hypot(p.vx,p.vy)*dt;
+    if(p.left<=0){ p.alive=false; if(p.aoe) aoeDamage(p.src,p.x,p.y,p.aoe,p.dmg,p.type); return; }
+    const pools=[heroes,minions,towers,cores];
+    for(const pool of pools) for(const o of pool){
+      if(!o.alive||o.team===p.team) continue;
+      if(o.kind==='tower'&&!towerVulnerable(o)) continue;
+      if(o.kind==='core'&&!coreVulnerable(o.team)) continue;
+      if(Math.hypot(o.x-p.x,o.y-p.y)<o.r+p.size){ p.alive=false;
+        if(p.aoe){ aoeDamage(p.src,p.x,p.y,p.aoe,p.dmg,p.type); spawnParts(p.x,p.y,p.color,10,200); }
+        else damage(p.src,o,p.dmg,p.type);
+        return;
+      }
+    }
+  });
+  projs=projs.filter(p=>p.alive);
+  minions=minions.filter(m=>m.alive);
+  parts.forEach(pt=>{ pt.t+=dt; pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; }); parts=parts.filter(p=>p.t<p.life);
+  floaters.forEach(f=>{ f.t+=dt; f.y-=34*dt; }); floaters=floaters.filter(f=>f.t<f.life);
+  ringFx.forEach(r=>r.t+=dt*2.2); ringFx=ringFx.filter(r=>r.t<1);
+  // 复活
+  heroes.forEach(h=>{ if(!h.alive){ h.respawn-=dt; if(h.respawn<=0){ h.alive=true; recalc(h); h.hp=h.maxHp; h.mp=h.maxMp;
+    h.x=BASE[h.team].x; h.y=BASE[h.team].y; h.retreating=false; h.targetT=0.03;
+    if(h.isPlayer) announce('已复活',900,'#7be495'); } } });
+  // 相机
+  cam.x=clamp(player.x-VW/2,0,Math.max(0,WORLD-VW));
+  cam.y=clamp(player.y-VH/2,0,Math.max(0,WORLD-VH));
+  mouse.wx=mouse.x+cam.x; mouse.wy=mouse.y+cam.y;
+  render(); drawMinimap(); updateHud();
+}
+function updatePlayer(dt){
+  const h=player; if(!h.alive) return;
+  let dx=0,dy=0;
+  if(keys['w']||keys['arrowup'])dy-=1;
+  if(keys['s']||keys['arrowdown'])dy+=1;
+  if(keys['a']||keys['arrowleft'])dx-=1;
+  if(keys['d']||keys['arrowright'])dx+=1;
+  if(dx||dy){ const l=Math.hypot(dx,dy); const sp=h.spd*((h.spdBoostT>0)?h.spdBoost:1);
+    h.x+=dx/l*sp*dt; h.y+=dy/l*sp*dt; h.faceA=Math.atan2(dy,dx); clampPos(h); }
+  ['q','e','shift','r'].forEach((k,i)=>{ if(keys[k]) playerSkill(i); });
+  for(let i=0;i<4;i++) if(h['cd'+i]>0) h['cd'+i]-=dt;
+  // 普攻自动索敌
+  h.atkCd-=dt;
+  const foe=nearestEnemy(h,h.range+10,false)||nearestEnemy(h,h.range+10,true);
+  if(foe&&h.atkCd<=0){ h.atkCd=1/h.as;
+    if(h.range>150) fireProj(h,h.x,h.y,angTo(h,foe),680,h.atk,'phys',h.range+70,0,'#ffe9a8',5);
+    else damage(h,foe,h.atk,'phys');
+  }
+}
+
+/* ================= 渲染 ================= */
+function render(){
+  ctx.fillStyle='#1d3320'; ctx.fillRect(0,0,VW,VH);
+  const x0=cam.x,y0=cam.y;
+  // 草地格子
+  ctx.strokeStyle='rgba(255,255,255,0.045)'; ctx.lineWidth=1;
+  const gs=130;
+  ctx.beginPath();
+  for(let x=Math.floor(x0/gs)*gs;x<x0+VW+gs;x+=gs){ ctx.moveTo(x-x0,0); ctx.lineTo(x-x0,VH); }
+  for(let y=Math.floor(y0/gs)*gs;y<y0+VH+gs;y+=gs){ ctx.moveTo(0,y-y0); ctx.lineTo(VW,y-y0); }
+  ctx.stroke();
+  // 兵线路径
+  ctx.strokeStyle='rgba(214,186,120,0.35)'; ctx.lineWidth=64; ctx.lineCap='round'; ctx.lineJoin='round';
+  LANES.forEach(lane=>{ ctx.beginPath(); lane.forEach((p,i)=>{ i?ctx.lineTo(p.x-x0,p.y-y0):ctx.moveTo(p.x-x0,p.y-y0); }); ctx.stroke(); });
+  ctx.strokeStyle='rgba(0,0,0,0.12)'; ctx.lineWidth=2;
+  LANES.forEach(lane=>{ ctx.beginPath(); lane.forEach((p,i)=>{ i?ctx.lineTo(p.x-x0,p.y-y0):ctx.moveTo(p.x-x0,p.y-y0); }); ctx.stroke(); });
+  // 基地圈
+  for(const team of [0,1]){ const b=BASE[team];
+    ctx.fillStyle=team===0?'rgba(93,178,255,0.16)':'rgba(255,107,107,0.16)';
+    ctx.beginPath(); ctx.arc(b.x-x0,b.y-y0,190,0,7); ctx.fill(); }
+  // 建筑
+  towers.forEach(t=>drawTower(t,x0,y0));
+  cores.forEach(c=>drawCore(c,x0,y0));
+  // 小兵
+  minions.forEach(m=>{ if(offscreen(m,x0,y0))return;
+    ctx.fillStyle=m.team===0?'#4f9be0':'#e05f4f';
+    ctx.beginPath(); ctx.arc(m.x-x0,m.y-y0,m.r,0,7); ctx.fill();
+    ctx.fillStyle=m.caster?'#ffe9a8':'#12314f';
+    ctx.beginPath(); ctx.arc(m.x-x0,m.y-y0,m.r*0.45,0,7); ctx.fill();
+    drawBar(m,x0,y0,m.team===0?'#5db2ff':'#ff6b6b');
+  });
+  // 投射物
+  projs.forEach(p=>{ ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x-x0,p.y-y0,p.size,0,7); ctx.fill(); });
+  // 英雄
+  heroes.forEach(h=>{ if(h.alive) drawHero(h,x0,y0); });
+  // 特效
+  parts.forEach(pt=>{ ctx.globalAlpha=1-pt.t/pt.life; ctx.fillStyle=pt.color;
+    ctx.fillRect(pt.x-x0-pt.size/2,pt.y-y0-pt.size/2,pt.size,pt.size); });
+  ctx.globalAlpha=1;
+  ringFx.forEach(r=>{ ctx.strokeStyle=r.color; ctx.globalAlpha=1-r.t; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.arc(r.x-x0,r.y-y0,10+(r.max-10)*r.t,0,7); ctx.stroke(); });
+  ctx.globalAlpha=1;
+  floaters.forEach(f=>{ ctx.globalAlpha=1-f.t/f.life; ctx.fillStyle=f.color; ctx.font='bold 14px sans-serif';
+    ctx.textAlign='center'; ctx.fillText(f.txt,f.x-x0,f.y-y0); });
+  ctx.globalAlpha=1;
+  // 玩家射程指示（按住Alt或一直淡显）
+  if(player&&player.alive){ ctx.strokeStyle='rgba(255,255,255,0.10)';
+    ctx.beginPath(); ctx.arc(player.x-x0,player.y-y0,player.range,0,7); ctx.stroke();
+    // 鼠标准星
+    ctx.strokeStyle='rgba(255,215,106,0.8)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(mouse.x,mouse.y,9,0,7); ctx.stroke();
+  }
+}
+function offscreen(e,x0,y0){ return e.x-x0<-80||e.y-y0<-80||e.x-x0>VW+80||e.y-y0>VH+80; }
+function drawBar(e,x0,y0,color){
+  const w=Math.max(30,e.r*2), pct=clamp(e.hp/e.maxHp,0,1);
+  ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(e.x-x0-w/2,e.y-y0-e.r-13,w,5.5);
+  ctx.fillStyle=color; ctx.fillRect(e.x-x0-w/2,e.y-y0-e.r-13,w*pct,5.5);
+}
+function drawHero(h,x0,y0){
+  const sx=h.x-x0, sy=h.y-y0;
+  if(h.isPlayer){ ctx.strokeStyle='rgba(255,215,106,0.9)'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.arc(sx,sy,h.r+6+Math.sin(gameTime*4)*1.5,0,7); ctx.stroke(); }
+  ctx.fillStyle=h.color;
+  ctx.beginPath(); ctx.arc(sx,sy,h.r,0,7); ctx.fill();
+  ctx.lineWidth=3; ctx.strokeStyle=h.team===0?'#5db2ff':'#ff6b6b'; ctx.stroke();
+  ctx.font='21px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(h.face,sx,sy+1);
+  drawBar(h,x0,y0,h.team===0?'#5db2ff':'#ff6b6b');
+  ctx.fillStyle='#fff'; ctx.font='11.5px sans-serif';
+  ctx.fillText('Lv.'+h.level+' '+h.name,sx,sy-h.r-20);
+  ctx.textBaseline='alphabetic';
+}
+function drawTower(t,x0,y0){
+  const sx=t.x-x0, sy=t.y-y0;
+  if(offscreen(t,x0,y0)) return;
+  ctx.fillStyle='#39424f';
+  ctx.fillRect(sx-26,sy-34,52,68);
+  ctx.fillStyle=t.team===0?'#5db2ff':'#ff6b6b';
+  ctx.fillRect(sx-26,sy-34,52,10);
+  ctx.font='24px serif'; ctx.textAlign='center'; ctx.fillText(t.alive?'🗼':'💥',sx,sy+8);
+  if(!towerVulnerable(t)&&t.alive){ ctx.fillStyle='rgba(255,255,255,0.75)'; ctx.font='13px sans-serif';
+    ctx.fillText('🛡️',sx,sy-46); }
+  if(t.alive) drawBar(t,x0,y0,t.team===0?'#5db2ff':'#ff6b6b');
+}
+function drawCore(c,x0,y0){
+  const sx=c.x-x0, sy=c.y-y0;
+  ctx.font='54px serif'; ctx.textAlign='center';
+  ctx.fillText(c.alive?'💎':'💥',sx,sy+18);
+  if(c.alive) drawBar(c,x0,y0,c.team===0?'#5db2ff':'#ff6b6b');
+  ctx.fillStyle='#fff'; ctx.font='12px sans-serif';
+  ctx.fillText((c.team===0?'蓝方':'红方')+'水晶'+(coreVulnerable(c.team)?'':'（需先拆完所有塔）'),sx,sy-66);
+}
+function drawMinimap(){
+  const S=190/WORLD;
+  mmx.fillStyle='#16241a'; mmx.fillRect(0,0,190,190);
+  mmx.strokeStyle='rgba(214,186,120,0.4)'; mmx.lineWidth=5;
+  LANES.forEach(lane=>{ mmx.beginPath(); lane.forEach((p,i)=>{ i?mmx.lineTo(p.x*S,p.y*S):mmx.moveTo(p.x*S,p.y*S); }); mmx.stroke(); });
+  towers.forEach(t=>{ if(!t.alive)return; mmx.fillStyle=t.team===0?'#5db2ff':'#ff6b6b'; mmx.fillRect(t.x*S-3.5,t.y*S-3.5,7,7); });
+  cores.forEach(c=>{ if(!c.alive)return; mmx.fillStyle=c.team===0?'#bfe0ff':'#ffc4c4'; mmx.fillRect(c.x*S-5,c.y*S-5,10,10); });
+  heroes.forEach(h=>{ if(!h.alive)return; mmx.fillStyle=h.isPlayer?'#ffd76a':(h.team===0?'#9fd0ff':'#ffb0b0');
+    mmx.beginPath(); mmx.arc(h.x*S,h.y*S,h.isPlayer?4.5:3,0,7); mmx.fill(); });
+  mmx.strokeStyle='rgba(255,255,255,0.5)'; mmx.lineWidth=1;
+  mmx.strokeRect(cam.x*S,cam.y*S,VW*S,VH*S);
+}
+
+/* ================= HUD / 播报 ================= */
+const $=id=>document.getElementById(id);
+function feed(msg){ const d=document.createElement('div'); d.textContent=msg; const f=$('feed');
+  f.prepend(d); while(f.children.length>5) f.lastChild.remove();
+  setTimeout(()=>{ d.style.opacity='0.35'; },6000); }
+let annT=null;
+function announce(msg,ms,color){ const a=$('announce'); a.textContent=msg; a.style.color=color||'#ffd76a';
+  a.style.opacity='1'; clearTimeout(annT); annT=setTimeout(()=>a.style.opacity='0',ms||1200); }
+function updateHud(){
+  const h=player; if(!h) return;
+  $('scoreB').textContent=score[0]; $('scoreR').textContent=score[1];
+  $('towerB').textContent=towerScore[0]; $('towerR').textContent=towerScore[1];
+  const mmss=String(Math.floor(gameTime/60)).padStart(2,'0')+':'+String(Math.floor(gameTime%60)).padStart(2,'0');
+  $('clock').textContent=mmss;
+  $('lvNum').textContent=h.level; $('heroName').textContent=h.name;
+  $('gold').textContent=Math.floor(h.gold);
+  $('kda').textContent=h.kills+' / '+h.deaths+' / '+h.assists;
+  $('hpfill').style.width=clamp(h.hp/h.maxHp*100,0,100)+'%';
+  $('mpfill').style.width=clamp(h.mp/h.maxMp*100,0,100)+'%';
+  $('hptext').textContent=Math.ceil(Math.max(0,h.hp))+' / '+h.maxHp;
+  $('mptext').textContent=Math.floor(h.mp)+' / '+h.maxMp;
+  for(let i=0;i<4;i++){ const cd=$('sk'+i).querySelector('.cd'); const left=h['cd'+i]||0;
+    if(left>0){ cd.style.display='flex'; cd.textContent=left.toFixed(1); } else cd.style.display='none';
+    $('sk'+i).querySelector('.cost').textContent=SKILLS[i].mp; }
+  const dv=$('deathveil');
+  if(!h.alive){ dv.style.display='flex'; dv.textContent='💀 你已阵亡，'+Math.ceil(h.respawn)+' 秒后复活'; }
+  else dv.style.display='none';
+}
+function endGame(playerWin){
+  gameOver=true;
+  $('endScreen').style.display='flex';
+  $('endTitle').textContent=playerWin?'🏆 胜 利 ！':'💀 败 北';
+  $('endTitle').style.color=playerWin?'#ffd76a':'#ff6b6b';
+  $('endStats').innerHTML='对局时长 '+Math.floor(gameTime/60)+' 分 '+(Math.floor(gameTime%60))+' 秒<br>'+
+    '比分 '+score[0]+' : '+score[1]+' ｜ 你的战绩 '+player.kills+' / '+player.deaths+' / '+player.assists+'（击杀/死亡/助攻）';
+}
+
+/* ================= 开局 ================= */
+let picked=0;
+const pickBox=$('heroPick');
+HERO_DEFS.forEach((d,i)=>{
+  const el=document.createElement('div');
+  el.className='hero-card'+(i===0?' sel':'');
+  el.innerHTML='<div class="face">'+d.face+'</div><h3>'+d.name+'</h3><p>'+d.desc+'</p><div class="tags">'+d.role+' ｜ 射程 '+d.range+' ｜ 生命 '+d.hp+'</div>';
+  el.onclick=()=>{ picked=i; document.querySelectorAll('.hero-card').forEach(c=>c.classList.remove('sel')); el.classList.add('sel'); };
+  pickBox.appendChild(el);
+});
+$('startBtn').onclick=()=>{
+  buildMap();
+  player=makeHero(HERO_DEFS[picked],HERO_DEFS[picked].name,T.BLUE,1,true);
+  player.x=BASE[0].x; player.y=BASE[0].y;
+  for(let i=0;i<4;i++) player['cd'+i]=0;
+  $('avatar').textContent=player.face; $('avatar').style.borderColor=player.color;
+  const lanes=[0,0,1,2];
+  for(let i=0;i<4;i++){ const def=BOT_DEFS[i%BOT_DEFS.length];
+    makeHero(Object.assign({name:BOT_NAMES[i]},def),BOT_NAMES[i],T.BLUE,lanes[i],false); }
+  for(let i=0;i<5;i++){ const def=BOT_DEFS[(i+4)%BOT_DEFS.length];
+    makeHero(Object.assign({name:BOT_NAMES[(i+4)%BOT_NAMES.length]},def),BOT_NAMES[(i+4)%BOT_NAMES.length],T.RED,[0,1,1,2,2][i],false); }
+  $('startScreen').style.display='none';
+  $('hud').style.display='block';
+  started=true; lastTs=performance.now();
+  announce('战斗开始！摧毁敌方水晶',2200,'#ffd76a');
+  feed('小兵将在 8 秒后出发');
+};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
