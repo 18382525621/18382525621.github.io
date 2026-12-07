@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>金铲铲 S19 阵容强度排名 · 阵容码</title>
+<meta name="description" content="金铲铲之战 S19 阵容强度排名（T0/T1/T2）、核心装备、运营要点和可一键复制的阵容码，手机端适配。">
+<style>
+  :root{
+    --bg:#0e1116; --card:#171c24; --card2:#1d232e; --line:#2a323f;
+    --text:#eef2f7; --muted:#9aa7b8; --gold:#f5c451; --red:#ff5d5d;
+    --blue:#4da3ff; --green:#3ddc84; --chip:#232b38;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+    line-height:1.55; padding-bottom:env(safe-area-inset-bottom)}
+  header{position:sticky; top:0; z-index:10; background:rgba(14,17,22,.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line); padding:14px 16px 10px}
+  h1{font-size:20px; margin:0 0 2px}
+  h1 .s19{color:var(--gold)}
+  .sub{color:var(--muted); font-size:12.5px; margin:0}
+  .tools{margin-top:10px; display:flex; gap:8px; flex-wrap:wrap}
+  .search{flex:1 1 180px; display:flex; align-items:center; background:var(--chip);
+    border:1px solid var(--line); border-radius:10px; padding:0 10px}
+  .search input{flex:1; background:none; border:0; outline:0; color:var(--text);
+    font-size:15px; padding:9px 2px; min-width:0}
+  .filters{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+  .chip{border:1px solid var(--line); background:var(--chip); color:var(--text);
+    border-radius:999px; padding:6px 14px; font-size:13.5px; cursor:pointer}
+  .chip.active{background:var(--gold); color:#1a1405; border-color:var(--gold); font-weight:700}
+  main{max-width:860px; margin:0 auto; padding:14px 12px 30px}
+  .note{background:var(--card2); border:1px solid var(--line); border-radius:12px;
+    padding:10px 12px; font-size:12.5px; color:var(--muted); margin-bottom:14px}
+  .note b{color:var(--text)}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:14px; margin-bottom:12px}
+  .row1{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .tier{font-weight:800; font-size:13px; padding:2px 9px; border-radius:7px; letter-spacing:.5px}
+  .t0{background:var(--red); color:#fff}
+  .t1{background:var(--blue); color:#fff}
+  .t2{background:#5b6b80; color:#fff}
+  .name{font-size:17.5px; font-weight:700}
+  .stars{color:var(--gold); font-size:13px; margin-left:auto}
+  .meta{color:var(--muted); font-size:12.5px; margin-top:2px}
+  .label{color:var(--gold); font-size:12px; font-weight:700; margin:10px 0 3px}
+  .equip{font-size:14px}
+  .equip b{color:#fff}
+  .tip{font-size:13.5px; color:#c9d3e0}
+  .codebox{margin-top:10px; background:#0a0d11; border:1px solid var(--line); border-radius:10px;
+    padding:9px 10px; display:flex; gap:8px; align-items:flex-start}
+  .code{flex:1; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px; word-break:break-all; color:#a8e6b0; line-height:1.5}
+  .code.none{color:var(--muted)}
+  .copy{flex:0 0 auto; background:var(--gold); color:#1a1405; border:0; border-radius:8px;
+    font-size:13.5px; font-weight:700; padding:8px 13px; cursor:pointer}
+  .copy:active{transform:scale(.96)}
+  .copy:disabled{background:var(--chip); color:var(--muted); cursor:default}
+  .empty{display:none; text-align:center; color:var(--muted); padding:28px 0; font-size:14px}
+  footer{max-width:860px; margin:0 auto; padding:0 16px 26px; color:var(--muted); font-size:12px}
+  footer a{color:var(--blue); text-decoration:none}
+  #toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
+    background:#222b38; color:var(--text); border:1px solid var(--line); border-radius:999px;
+    padding:9px 18px; font-size:14px; opacity:0; pointer-events:none; transition:.25s; z-index:50;
+    max-width:88vw; text-align:center}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  @media (min-width:640px){
+    h1{font-size:24px}
+    main{padding:18px 16px 36px}
+    .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+    .card{margin-bottom:0}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>金铲铲 <span class="s19">S19</span> 阵容强度排名</h1>
+  <p class="sub">强度评级 · 核心装备 · 运营要点 · 阵容码（一键复制）｜数据整理于 2026-12-07</p>
+  <div class="tools">
+    <div class="search">🔍<input id="q" type="search" placeholder="搜阵容 / 主C，如：阿狸、金克丝" autocomplete="off"></div>
+  </div>
+  <div class="filters" id="filters">
+    <button class="chip active" data-tier="all">全部</button>
+    <button class="chip" data-tier="T0">T0</button>
+    <button class="chip" data-tier="T1">T1</button>
+    <button class="chip" data-tier="T2">T2</button>
+  </div>
+</header>
+
+<main>
+  <div class="note">
+    <b>怎么用：</b>在游戏里打开「阵容」→ 使用阵容码导入即可。评级来自公开攻略整理（见页脚来源），
+    S19 刚上线不久、版本还在快速变化，强度顺序会随热补丁调整，阵容码如提示失效多半是版本已更新。
+  </div>
+  <div class="grid" id="list"></div>
+  <div class="empty" id="empty">没有匹配的阵容，换个关键词试试。</div>
+</main>
+
+<footer>
+  数据来源：<a href="https://jinchanchan.fun/articles/722e0f8e-73ec-41b4-b40a-193ab04ac8e3" target="_blank" rel="noopener">金铲铲之战助手 · 2026-12-02 上分密码</a>
+  及 <a href="https://jinchanchan.fun/articles/5a383882-76e6-487d-8030-1c08a7ae3ee4" target="_blank" rel="noopener">2026-12-03 上分密码</a>（新增合奏十七、琴女合奏十五）
+  及公开 S19 攻略整理；评级与阵容码以游戏内实际版本为准。本站为个人学习整理，与腾讯、Riot 无关。
+</footer>
+
+<div id="toast"></div>
+
+<script>
+const DATA = [
+ {tier:"T0", name:"合奏十七", stars:5, diff:"中等 · 运营", type:"运营上十",
+  equip:"<b>琴女（主C）</b>：卢登、永恒契约、蓝buff ｜ <b>史密奇（辅助）</b>：秘银",
+  tip:"大连胜、经济城邦或拿到 1 彩/2 金经济海克斯时玩。尽快冲 10 级解锁琴女和史密奇；9 级激活 9 个以上非单人羁绊解锁史密奇。",
+  code:"MjE5OTY5MDM5MDAxMzM4NDQxNzk2MjgyNzQ3MjQ3"},
+ {tier:"T0", name:"爵士九五", stars:5, diff:"中等 · 运营", type:"运营上九",
+  equip:"<b>泽丽（主C）</b>：收集者、无尽 ｜ <b>史密奇（副C）</b>：秘银",
+  tip:"前期用 3 合奏攒经济和质量，速冲 9 级；9 级激活 9 个以上非单人羁绊解锁史密奇后转九五，10 级补琴女拉满上限。",
+  code:"0241340e4003f44123fb42241e44342aTFTSet19"},
+ {tier:"T0", name:"编舞阿狸", stars:5, diff:"中等 · 运营", type:"法系运营",
+  equip:"<b>阿狸（主C）</b>：黎明核心、魔蕴、巫妖（替代：蓝buff、青龙刀）｜ <b>梅尔（辅助）</b>：枯萎",
+  tip:"蕾欧娜、梅尔、阿狸、盖伦、奎桑提/莉莉娅为固定核心，其余位置灵活补 5 费/7 费；法系或肉装过渡的对局都能玩，上限很高。",
+  code:"0241543941140042d4014124193e942aTFTSet19"},
+ {tier:"T0", name:"爵士金克丝", stars:5, diff:"简单 · 新手推荐", type:"运营",
+  equip:"<b>金克丝（主C）</b>：收集者、鱼骨头、烁刃、羊刀 ｜ <b>梅尔（副C）</b>：枯萎",
+  tip:"核心 C 位金克丝很好解锁：7 级给音乐制作人类棋子带 3 件装备即可解锁；阵容 8 级自带 9 个羁绊，上 9 自动解锁史密奇。简单无脑，适合新手。",
+  code:""},
+ {tier:"T0", name:"地狱火希维尔", stars:5, diff:"高手推荐 · 运营", type:"高费运营",
+  equip:"<b>希维尔（主C）</b>：地狱火转职、红霸符、青龙刀 ｜ <b>阿木木（主坦）</b>：板甲、日炎、狂徒 ｜ 凯南/寒冰吃多余装备",
+  tip:"硬性条件：有地狱火转职或攻速装较多再玩。前中期用地狱火配永恒/森林过渡保血量，8 级找两星核心，经济好直接上 9 开 5 地狱火 + 3 猎人，清场极快。",
+  code:"MjE5OTkwMzU4Nzg0MzIzNzkxNzg5Mjc4NjIzNDMx"},
+ {tier:"T0", name:"黑荆棘婕飞双C", stars:5, diff:"中等 · 运营", type:"高费运营",
+  equip:"<b>厄飞（主C）</b>：攻速装为主 ｜ <b>墨菲特（主坦）</b>：肉装拉满",
+  tip:"存 50 吃利息运营，8 人口大 D 找两星墨菲特和两星厄飞成型；有铲子/金锅做迅捷转职变阵 5 迅捷提上限。峡谷野怪印记给石甲虫用献祭机制。",
+  code:"MjE5OTc5MzM4MjY5MzI1MjExNzg5NzE0NDU1MTM0"},
+ {tier:"T0", name:"神谕莲花阿狸", stars:5, diff:"中等 · 运营", type:"法系运营",
+  equip:"<b>阿狸（主C）</b>：法爆、青龙刀、纳什之牙 ｜ <b>瑟提（主坦/副C）</b>：板甲、狂徒、振奋",
+  tip:"开局有 3 莲花或法系装备多时最佳。存 50 利息上人口，8 人口启动找两星阿狸、两星瑟提小成；外面没同行可以留在 8 级追三星四费。",
+  code:"MjE5OTc5MzM4MjY5MzI1MjExNzg4MTY0MjQ5ODM4"},
+ {tier:"T0", name:"护卫法师蛇女", stars:5, diff:"中等 · 运营", type:"追三运营",
+  equip:"<b>蛇女（主C）</b>：科技枪、枯萎珠宝、黎明核心 ｜ <b>拉莫斯（主坦）</b>：光盾",
+  tip:"7 人口启动找两星拉莫斯和蛇女初步成型，之后卡 30 利息追三星蛇女、拉莫斯、稻草人、卡兹克；有法师/护卫转职可开 6 护卫或 6 法师。",
+  code:"MjE5OTc5MzM4MjY5MzI1MjExNzg3ODExMTExNTA0"},
+ {tier:"T0", name:"海魔挑战金派双C", stars:5, diff:"中等 · 运营", type:"中期发力",
+  equip:"<b>金克丝（主C）</b> ｜ <b>派克（副C）</b> ｜ <b>古拉加斯（主坦）</b>",
+  tip:"3 海魔人过渡，存 50 吃利息；6 人口卡 20 利息 D 三星金克丝/古拉加斯（阿卡丽先三可把派克装备给她），9 人口补高费二星大成。",
+  code:"MjE5OTc5MzM4MjY5MzI1MjExNzgwMjk0MzM0MzE3"},
+ {tier:"T0", name:"重装九五布娜双C", stars:5, diff:"较高 · 运营", type:"高费九五",
+  equip:"<b>娜美（主C）</b> ｜ <b>努努（副C）</b> ｜ <b>重装战士（主坦）</b>",
+  tip:"成型后有清屏能力，但难度较高、吃运营。开局牧羊人高质量棋子打连胜，8 人口找两星娜美和努努锁血，9 人口补体系高费二星。",
+  code:"MjE5OTc5MzM4MjY5MzI1MjExNzc5NjgwOTc3OTc2"},
+ {tier:"T0", name:"天煞灭影劫", stars:5, diff:"较高 · 运营", type:"新星九五分支",
+  equip:"<b>劫（主C）</b>：青龙刀、夜刃、头盔 ｜ <b>薇古丝（副C）</b>：羊刀 ｜ <b>努努（主坦）</b>：冰甲 + 肉装",
+  tip:"新星九五的分支，劫分身继承装备属性、可无限分身，成型基本 T0；「天煞灭影」是必拿强化。不建议连败，要保血量撑到 4-2 拿劫，习惯 9 级开搜。",
+  code:"MTEwMTgyMTg1ODcwMDU0NDgxNzc5MTk4Mzg5Nzc5"},
+ {tier:"T1", name:"月男Flex", stars:4, diff:"中等 · 运营", type:"偷分阵容",
+  equip:"<b>厄斐琉斯（主C）</b>：烁刃、收集者、鱼骨头（替代：巨杀、无尽）｜ 主T 吃肉神器",
+  tip:"灵活摇摆的物理体系，装备压力小；用小蓝配大蓝开 2 神谕，或上大龙做前排，按来牌和装备随时调整。",
+  code:"MjE5OTY5MDM5MDAxMzM4NDQxNzg4MTU5MDk4Nzgx"},
+ {tier:"T1", name:"木灵纳尔", stars:4, diff:"中等 · 运营", type:"运营",
+  equip:"<b>纳尔（主C）</b>：羊刀、泰坦的复仇、饮血剑 ｜ <b>龙龟（主坦）</b>：狂徒、石像鬼板甲、坚定板甲",
+  tip:"开局纳尔有 2~3 张再考虑。4 人口 3 木灵族、6 人口 5 木灵族过渡；纳尔多可在 6 级追三，太少就上人口把装备转给烬。",
+  code:"MjE5OTc5MzM4MjY5MzI1MjExNzc5Nzc2MzU0Mzk3"},
+ {tier:"T2", name:"琴女合奏十五", stars:5, diff:"高运营难度", type:"运营上十",
+  equip:"<b>琴女（主C）</b>：回蓝启动装 ｜ <b>蒙多（主坦）</b>：肉装",
+  tip:"3 合奏或经济类海克斯开局，存 50 吃利息速上人口；8 级 D 两星阿狸/盖伦，9 级凑 9 羁绊解锁史密奇，10 级 D 高费二星大成。琴女羁绊选 KDA。",
+  code:"MjIwMDU2MzA3OTUxNzM5NjcxNzk2MjcyMzczNzc3"},
+ {tier:"T2", name:"7野怪魔沼蛙", stars:5, diff:"中等 · 运营", type:"野怪体系",
+  equip:"<b>魔沼蛙（主C）</b> ｜ 迅捷蟹 / 苍蓝哨戒 / 石甲虫（副C/辅助）",
+  tip:"来源强度评级 S 级。3 峡谷野怪过渡，存 50 吃利息；6 人口卡 30 追三星魔沼蛙等野怪，7 人口追三星石甲虫。印记给石甲虫或河蟹，谁三星给谁。",
+  code:"MjE5OTc5MzM4MjY5MzI1MjExNzg5Mjc5MDkzODA5"},
+ {tier:"T2", name:"日月双蚀", stars:5, diff:"中等 · 运营", type:"体系运营",
+  equip:"<b>韦鲁斯（主C）</b>：大剑、更要命的战刃、光明无尽",
+  tip:"后期强度 S 级的体系阵容。存 50 吃利息上人口，开局有铲子/锅优先做月蚀转职；分段卡利息追三星韦鲁斯、天使等，9 人口找高费二星。韦鲁斯务必和敌方主C对角站位。",
+  code:"MjE5OTc5MzM4MjY5MzI1MjExNzkyNDgwNDUzMDk5"}
+];
+
+const list = document.getElementById('list');
+const empty = document.getElementById('empty');
+const toast = document.getElementById('toast');
+let curTier = 'all', curQ = '';
+
+function starStr(n){ return '★'.repeat(n) + '☆'.repeat(5-n); }
+
+function render(){
+  list.innerHTML = '';
+  let shown = 0;
+  DATA.forEach((d, i) => {
+    const hay = (d.name + d.equip + d.tip).replace(/<[^>]+>/g,'');
+    if (curTier !== 'all' && d.tier !== curTier) return;
+    if (curQ && !hay.includes(curQ)) return;
+    shown++;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML =
+      '<div class="row1"><span class="tier ' + d.tier.toLowerCase() + '">' + d.tier + '</span>' +
+      '<span class="name">' + d.name + '</span>' +
+      '<span class="stars" title="推荐指数">' + starStr(d.stars) + '</span></div>' +
+      '<div class="meta">成型难度：' + d.diff + ' ｜ 类型：' + d.type + '</div>' +
+      '<div class="label">核心装备</div><div class="equip">' + d.equip + '</div>' +
+      '<div class="label">运营要点</div><div class="tip">' + d.tip + '</div>' +
+      '<div class="codebox"><div class="code' + (d.code ? '' : ' none') + '">' +
+        (d.code ? d.code : '阵容码：来源暂未提供，可按上方装备与运营要点手动配队') + '</div>' +
+        (d.code ? '<button class="copy" data-i="' + i + '">复制码</button>' : '') +
+      '</div>';
+    list.appendChild(card);
+  });
+  empty.style.display = shown ? 'none' : 'block';
+}
+render();
+
+document.getElementById('filters').addEventListener('click', e => {
+  const btn = e.target.closest('.chip'); if (!btn) return;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  curTier = btn.dataset.tier;
+  render();
+});
+document.getElementById('q').addEventListener('input', e => { curQ = e.target.value.trim(); render(); });
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => toast.classList.remove('show'), 1800);
+}
+list.addEventListener('click', async e => {
+  const btn = e.target.closest('.copy'); if (!btn) return;
+  const d = DATA[+btn.dataset.i];
+  try {
+    await navigator.clipboard.writeText(d.code);
+    showToast('已复制「' + d.name + '」阵容码，去游戏里导入吧');
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = d.code; document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast('已复制「' + d.name + '」阵容码'); }
+    catch (e2) { showToast('复制失败，请长按阵容码手动复制'); }
+    ta.remove();
+  }
+});
+</script>
+</body>
+</html>
